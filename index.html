@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>운동 통증 기록</title>
+<style>
+  body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 20px; }
+  label { display: block; margin-top: 12px; font-weight: bold; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 6px; margin-top: 4px; }
+  button { margin-top: 16px; padding: 8px 16px; }
+  ul { list-style: none; padding: 0; margin-top: 24px; }
+  li { border-bottom: 1px solid #ccc; padding: 8px 0; }
+  .date { font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>운동 통증 기록</h1>
+
+  <label for="exercise-input">운동 종류</label>
+  <input type="text" id="exercise-input">
+
+  <label for="pain-input">통증 정도 (1~5)</label>
+  <input type="number" id="pain-input" min="1" max="5" value="1">
+
+  <label for="memo-input">메모</label>
+  <textarea id="memo-input"></textarea>
+
+  <button id="save-button">저장</button>
+
+  <ul id="record-list"></ul>
+
+<script>
+  const STORAGE_KEY = "painLogRecords";
+
+  function loadRecords() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRecords(records) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  }
+
+  function todayString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+  }
+
+  function renderRecords(records) {
+    const list = document.getElementById("record-list");
+    list.innerHTML = "";
+    records.forEach(function (record) {
+      const item = document.createElement("li");
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "date";
+      dateSpan.textContent = record.date;
+      item.appendChild(dateSpan);
+      item.appendChild(document.createTextNode(" - " + record.exercise + " - 통증 " + record.pain));
+      if (record.memo) {
+        item.appendChild(document.createElement("br"));
+        item.appendChild(document.createTextNode(record.memo));
+      }
+      list.appendChild(item);
+    });
+  }
+
+  const records = loadRecords();
+  renderRecords(records);
+
+  document.getElementById("save-button").addEventListener("click", function () {
+    const exercise = document.getElementById("exercise-input").value;
+    const pain = document.getElementById("pain-input").value;
+    const memo = document.getElementById("memo-input").value;
+
+    const record = {
+      date: todayString(),
+      exercise: exercise,
+      pain: pain,
+      memo: memo
+    };
+
+    records.unshift(record);
+    saveRecords(records);
+    renderRecords(records);
+
+    document.getElementById("exercise-input").value = "";
+    document.getElementById("pain-input").value = "1";
+    document.getElementById("memo-input").value = "";
+  });
+</script>
+</body>
+</html>
