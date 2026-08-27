@@ -102,8 +102,22 @@
         img.style.maxWidth = "120px";
         item.appendChild(img);
       }
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "삭제";
+      deleteButton.addEventListener("click", function () {
+        deleteRecord(record.id);
+      });
+      item.appendChild(deleteButton);
       list.appendChild(item);
     });
+  }
+
+  function deleteRecord(id) {
+    const index = records.findIndex(function (r) { return r.id === id; });
+    if (index !== -1) records.splice(index, 1);
+    saveRecords(records);
+    renderRecords(records);
+    renderStatusList(records);
   }
 
   function getLatestRecordForPart(records, part) {
@@ -174,6 +188,7 @@
 
     function addRecord(photo) {
       const record = {
+        id: Date.now(),
         part: part,
         date: date,
         mileage: mileage,
