@@ -59,9 +59,12 @@
   }
 
   function renderRecords(records) {
+    const sorted = records.slice().sort(function (a, b) {
+      return b.date.localeCompare(a.date);
+    });
     const list = document.getElementById("record-list");
     list.innerHTML = "";
-    records.forEach(function (record) {
+    sorted.forEach(function (record) {
       const item = document.createElement("li");
       const partSpan = document.createElement("span");
       partSpan.className = "part";
