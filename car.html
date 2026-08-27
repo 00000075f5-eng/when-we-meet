@@ -42,8 +42,26 @@
 
   <ul id="record-list"></ul>
 
+  <label for="current-mileage-input">현재 주행거리 (km)</label>
+  <input type="number" id="current-mileage-input" min="0">
+
+  <h2>부품별 상태</h2>
+  <ul id="status-list"></ul>
+
 <script>
   const STORAGE_KEY = "carMaintenanceRecords";
+
+  const STANDARD_CYCLES = {
+    "엔진오일": { type: "mileage", mileage: 10000 },
+    "에어컨(캐빈) 필터": { type: "mileage", mileage: 15000 },
+    "브레이크액": { type: "mileage", mileage: 40000 },
+    "브레이크패드": { type: "mileage", mileage: 40000 },
+    "냉각수": { type: "mileage", mileage: 40000 },
+    "타이어": { type: "mileage", mileage: 50000 },
+    "12V 배터리": { type: "time", years: 3 },
+    "스파크플러그": { type: "mileage", mileage: 100000 },
+    "HSG 벨트": { type: "mileage", mileage: 105000 }
+  };
 
   function loadRecords() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -77,8 +95,58 @@
     });
   }
 
+  function getLatestRecordForPart(records, part) {
+    const partRecords = records.filter(function (r) { return r.part === part; });
+    if (partRecords.length === 0) return null;
+    return partRecords.slice().sort(function (a, b) {
+      return b.date.localeCompare(a.date);
+    })[0];
+  }
+
+  function renderStatusList(records) {
+    const currentMileage = document.getElementById("current-mileage-input").value;
+    const list = document.getElementById("status-list");
+    list.innerHTML = "";
+
+    Object.keys(STANDARD_CYCLES).forEach(function (part) {
+      const cycle = STANDARD_CYCLES[part];
+      const latest = getLatestRecordForPart(records, part);
+      const item = document.createElement("li");
+
+      if (!latest) {
+        item.textContent = part + ": 기록 없음";
+        list.appendChild(item);
+        return;
+      }
+
+      let percent = null;
+      if (cycle.type === "mileage") {
+        if (currentMileage !== "") {
+          percent = ((Number(currentMileage) - Number(latest.mileage)) / cycle.mileage) * 100;
+        }
+      } else {
+        const daysSince = (new Date() - new Date(latest.date)) / (1000 * 60 * 60 * 24);
+        percent = (daysSince / (cycle.years * 365)) * 100;
+      }
+
+      if (percent === null) {
+        item.textContent = part + ": 마지막 교체 " + latest.date + " (" + latest.mileage + "km)";
+      } else if (percent > 100) {
+        item.textContent = part + ": 교체 시기 지남";
+      } else {
+        item.textContent = part + ": " + Math.round(percent) + "% 지남";
+      }
+      list.appendChild(item);
+    });
+  }
+
   const records = loadRecords();
   renderRecords(records);
+  renderStatusList(records);
+
+  document.getElementById("current-mileage-input").addEventListener("input", function () {
+    renderStatusList(records);
+  });
 
   document.getElementById("save-button").addEventListener("click", function () {
     const part = document.getElementById("part-input").value;
@@ -102,6 +170,7 @@
     records.unshift(record);
     saveRecords(records);
     renderRecords(records);
+    renderStatusList(records);
 
     document.getElementById("part-input").value = "";
     document.getElementById("date-input").value = "";
