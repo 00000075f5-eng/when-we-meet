@@ -37,6 +37,9 @@
   <label for="mileage-input">교체 당시 주행거리 (km)</label>
   <input type="number" id="mileage-input" min="0">
 
+  <label for="photo-input">사진 (선택)</label>
+  <input type="file" id="photo-input" accept="image/*">
+
   <button id="save-button">저장</button>
   <p id="error-message" style="color: red; display: none;"></p>
 
@@ -91,6 +94,14 @@
       partSpan.textContent = record.part;
       item.appendChild(partSpan);
       item.appendChild(document.createTextNode(" - " + record.date + " - " + record.mileage + "km"));
+      if (record.photo) {
+        const img = document.createElement("img");
+        img.src = record.photo;
+        img.style.display = "block";
+        img.style.marginTop = "4px";
+        img.style.maxWidth = "120px";
+        item.appendChild(img);
+      }
       list.appendChild(item);
     });
   }
@@ -161,20 +172,35 @@
     }
     errorMessage.style.display = "none";
 
-    const record = {
-      part: part,
-      date: date,
-      mileage: mileage
-    };
+    function addRecord(photo) {
+      const record = {
+        part: part,
+        date: date,
+        mileage: mileage,
+        photo: photo
+      };
 
-    records.unshift(record);
-    saveRecords(records);
-    renderRecords(records);
-    renderStatusList(records);
+      records.unshift(record);
+      saveRecords(records);
+      renderRecords(records);
+      renderStatusList(records);
 
-    document.getElementById("part-input").value = "";
-    document.getElementById("date-input").value = "";
-    document.getElementById("mileage-input").value = "";
+      document.getElementById("part-input").value = "";
+      document.getElementById("date-input").value = "";
+      document.getElementById("mileage-input").value = "";
+      document.getElementById("photo-input").value = "";
+    }
+
+    const photoFile = document.getElementById("photo-input").files[0];
+    if (photoFile) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        addRecord(reader.result);
+      };
+      reader.readAsDataURL(photoFile);
+    } else {
+      addRecord(null);
+    }
   });
 </script>
 </body>
